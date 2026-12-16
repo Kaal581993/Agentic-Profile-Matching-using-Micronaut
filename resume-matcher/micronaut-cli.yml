@@ -1,0 +1,6 @@
+applicationType: default
+defaultPackage: com.airtribe.matching
+testFramework: junit
+sourceLanguage: java
+buildTool: maven
+features: [app-name, assertj, gitignore, http-client-test, jackson-databind, java, java-application, junit, langchain4j-openai, logback, maven, maven-enforcer-plugin, micronaut-aot, micronaut-http-validation, micronaut-processing-compiler-args, mockito, netty-server, readme, static-resources, validation, yaml, yaml-build]
