@@ -5,8 +5,8 @@ resume-matche-spring-boot/
 target/
 build/
 out/
-output/
-data/
+/output/
+/data/
 .gradle/
 .micronaut/
 *.class
