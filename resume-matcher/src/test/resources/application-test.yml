@@ -1,0 +1,24 @@
+datasources:
+  default:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+    dialect: POSTGRES
+
+jpa:
+  default:
+    properties:
+      hibernate:
+        hbm2ddl:
+          auto: create-drop
+
+langchain4j:
+  open-ai:
+    api-key: demo-key
+
+app:
+  agent:
+    resumes-root-dir: ./target/test-resumes
+    pgvector:
+      enabled: false

@@ -1,3 +1,53 @@
 micronaut:
   application:
     name: resume-matcher
+  server:
+    port: ${PORT:8080}
+    max-request-size: 50MB
+    multipart:
+      max-file-size: 10MB
+    cors:
+      enabled: true
+
+datasources:
+  default:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/resume_matcher}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+    dialect: POSTGRES
+
+jpa:
+  default:
+    properties:
+      hibernate:
+        hbm2ddl:
+          auto: update
+
+langchain4j:
+  open-ai:
+    api-key: ${OPENAI_API_KEY:demo-key}
+    chat-model:
+      model-name: ${OPENAI_CHAT_MODEL:gpt-4o-mini}
+      temperature: 0.0
+    embedding-model:
+      model-name: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+
+rag:
+  bm25:
+    k1: 1.2
+    b: 0.75
+
+app:
+  agent:
+    resumes-root-dir: ${RESUMES_ROOT_DIR:./data/resumes}
+    max-feedback-iterations: ${MAX_FEEDBACK_ITERATIONS:10}
+    pgvector:
+      enabled: ${PGVECTOR_ENABLED:false}
+      host: ${PGVECTOR_HOST:localhost}
+      port: ${PGVECTOR_PORT:5432}
+      database: ${PGVECTOR_DB:resume_matcher}
+      user: ${DB_USER:postgres}
+      password: ${DB_PASSWORD:}
+      table: ${PGVECTOR_TABLE:resume_embeddings}
+      dimension: ${EMBEDDING_DIMENSIONS:1536}

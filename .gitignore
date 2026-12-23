@@ -1,0 +1,33 @@
+# Sibling reference directory (separate git repository)
+resume-matche-spring-boot/
+
+# Build & runtime outputs
+target/
+build/
+out/
+output/
+data/
+.gradle/
+.micronaut/
+*.class
+*.jar
+*.war
+*.log
+
+# Frontend & Desktop local artifacts
+my-frontend/node_modules/
+my-frontend/dist/
+desktop-qml/build*/
+*.deb
+*.pkg.tar.zst
+
+# IDE & OS
+.idea/
+.vscode/
+.project
+.settings/
+.classpath
+.factorypath
+*.iml
+.DS_Store
+Thumbs.db

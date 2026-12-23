@@ -1,0 +1,27 @@
+name: CI Eval & Test Gate (Micronaut)
+
+on:
+  push:
+    branches: [ main, "feat/**" ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-eval-gate:
+    name: Backend Unit, Boundary & 26-Scenario Eval Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25 (runs Micronaut 5 Maven plugin; compiles Java 21 bytecode)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+          cache: 'maven'
+
+      - name: Run Unit, Integration & Golden Eval Tests
+        working-directory: resume-matcher
+        run: ./mvnw clean test -B
