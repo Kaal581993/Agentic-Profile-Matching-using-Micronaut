@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+
+PackageIdentifier: Kaal581993.TalentMatchAIMicronaut
+PackageVersion: 1.2.0
+PackageLocale: en-US
+Publisher: Viral Prajapati (Kaal581993)
+PublisherUrl: https://github.com/Kaal581993
+PackageName: TalentMatch AI (Micronaut)
+PackageUrl: https://github.com/Kaal581993/Agentic-Profile-Matching-using-Micronaut
+License: MIT
+LicenseUrl: https://github.com/Kaal581993/Agentic-Profile-Matching-using-Micronaut/blob/main/LICENSE
+ShortDescription: Cross-platform Qt 6 / QML desktop client for TalentMatch AI (Micronaut + LangChain4j).
+Description: >-
+  Native Qt 6 Quick / QML desktop client for the TalentMatch AI Candidate Matching
+  & Screening Agent (Micronaut 5.2.4 + LangChain4j + LangGraph4j). Includes resume upload,
+  3-round hybrid RAG screening, pairwise ranking comparison, and persistent audit traces.
+ReleaseNotesUrl: https://github.com/Kaal581993/Agentic-Profile-Matching-using-Micronaut/releases/tag/v1.2.0
+Tags:
+  - ai-agent
+  - recruiter
+  - resume-matcher
+  - micronaut
+  - qt6
+  - qml
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

@@ -22,7 +22,17 @@ const CandidateDetailPage = () => {
     )
   }
 
-  const questions = DEMO_INTERVIEW_QUESTIONS[candidate.candidateId] ?? []
+  const strengths = candidate.strengths ?? []
+  const gaps = candidate.gaps ?? []
+  const improvementSuggestions = candidate.improvementSuggestions ?? []
+  const citations = candidate.citations ?? []
+  const questions = DEMO_INTERVIEW_QUESTIONS[candidate.candidateId] ?? [
+    `Walk through a production system where you applied ${strengths[0] ?? 'your core stack'}.`,
+    `How would you close the identified gap in ${gaps[0] ?? 'system scalability'}?`,
+    `With ${candidate.yearsOfExperience.toFixed(1)} years of experience, describe a hard debugging incident you owned end-to-end.`,
+    `How do you design automated tests and boundary checks for mission-critical APIs?`,
+    `What architectural trade-offs did you make in your most recent project?`,
+  ]
 
   return (
     <>
@@ -48,27 +58,27 @@ const CandidateDetailPage = () => {
           </h2>
           <h3 style={{ fontSize: '0.92rem', margin: '0.5rem 0' }}>Verified Strengths</h3>
           <ul className="list-clean">
-            {candidate.strengths.map((s) => (
+            {strengths.map((s) => (
               <li key={s}>{s}</li>
             ))}
           </ul>
 
           <h3 style={{ fontSize: '0.92rem', margin: '1rem 0 0.5rem' }}>Identified Gaps</h3>
           <ul className="list-clean">
-            {candidate.gaps.length > 0 ? (
-              candidate.gaps.map((g) => <li key={g}>{g}</li>)
+            {gaps.length > 0 ? (
+              gaps.map((g) => <li key={g}>{g}</li>)
             ) : (
               <li>No major gaps identified.</li>
             )}
           </ul>
 
-          {candidate.improvementSuggestions.length > 0 && (
+          {improvementSuggestions.length > 0 && (
             <>
               <h3 style={{ fontSize: '0.92rem', margin: '1rem 0 0.5rem' }}>
                 Borderline Coaching &amp; Improvement Suggestions
               </h3>
               <ul className="list-clean">
-                {candidate.improvementSuggestions.map((tip) => (
+                {improvementSuggestions.map((tip) => (
                   <li key={tip}>{tip}</li>
                 ))}
               </ul>
@@ -81,7 +91,7 @@ const CandidateDetailPage = () => {
             Evidence Citations (Grounding Verifier)
           </h2>
           <div className="candidate-list">
-            {candidate.citations.map((cit) => (
+            {citations.map((cit) => (
               <blockquote
                 key={`${cit.chunkId}-${cit.exactQuote}`}
                 className={`quote-box ${cit.verified ? '' : 'unverified'}`}

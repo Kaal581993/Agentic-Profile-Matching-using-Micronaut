@@ -1,6 +1,9 @@
 micronaut:
   application:
     name: resume-matcher
+  serde:
+    serialization:
+      inclusion: ALWAYS
   server:
     port: ${PORT:8080}
     max-request-size: 50MB
