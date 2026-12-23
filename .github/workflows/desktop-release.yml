@@ -1,0 +1,173 @@
+name: Cross-Platform Builds & Releases (Micronaut, Frontend, Qt6/QML)
+
+on:
+  push:
+    branches: [ main, "feat/frontend*" ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-backend-jar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25 (runs Micronaut 5 Maven plugin; compiles Java 21 bytecode)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Build runnable Micronaut JAR
+        working-directory: resume-matcher
+        run: |
+          ./mvnw clean package -DskipTests -B
+          mkdir -p ../dist-release
+          cp target/resume-matcher-*.jar ../dist-release/
+          rm -f ../dist-release/original-*.jar
+
+      - name: Upload backend JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: talentmatch-backend-jar
+          path: dist-release/
+
+  build-frontend-dist:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: my-frontend/package-lock.json
+
+      - name: Resolve version
+        id: ver
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=1.2.0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build React production bundle
+        run: |
+          cd my-frontend
+          npm ci
+          npm run lint
+          npm run build
+          mkdir -p ../dist-release
+          tar -C dist -czf "../dist-release/talentmatch-frontend-dist-${{ steps.ver.outputs.version }}.tar.gz" .
+
+      - name: Upload frontend bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: talentmatch-frontend-dist
+          path: dist-release/
+
+  build-qml-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: talentmatch-desktop-linux
+          - os: windows-latest
+            artifact: talentmatch-desktop-windows
+          - os: macos-latest
+            artifact: talentmatch-desktop-macos
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.*'
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=1.2.0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure CMake
+        run: cmake -S desktop-qml -B build-qml -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build native desktop binary
+        run: cmake --build build-qml --config Release
+
+      - name: Package Linux binary & Debian .deb
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p dist-release
+          cp build-qml/talentmatch-desktop dist-release/talentmatch-desktop-linux-x64
+          chmod +x packaging/debian/build-deb.sh
+          ./packaging/debian/build-deb.sh "${{ steps.ver.outputs.version }}" build-qml/talentmatch-desktop dist-release
+
+      - name: Stage Windows DLLs & zip archive (windeployqt)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          windeployqt --qmldir desktop-qml/qml build-qml/Release/talentmatch-desktop.exe
+          New-Item -ItemType Directory -Force -Path dist-release | Out-Null
+          Compress-Archive -Path build-qml/Release/* -DestinationPath dist-release/talentmatch-desktop-windows-x64.zip -Force
+
+      - name: Archive macOS .app bundle
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist-release
+          tar -C build-qml -czf dist-release/talentmatch-desktop-macos.tar.gz talentmatch-desktop.app
+
+      - name: Upload desktop binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist-release/
+
+  publish-release:
+    needs: [ build-backend-jar, build-frontend-dist, build-qml-desktop ]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/*
+            packaging/aur/PKGBUILD
+            packaging/winget/*.yaml
