@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.kaal581993.TalentMatchAI</id>
+  <name>TalentMatch AI</name>
+  <summary>Candidate Matching &amp; Screening Agent Desktop Client (Micronaut + LangChain4j)</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>
+      Native Qt 6 Quick / QML desktop client for TalentMatch AI, an agentic candidate
+      matching and 3-round resume screening platform powered by Java 21, Micronaut 5.2.4,
+      LangChain4j, LangGraph4j, Apache Lucene BM25, and PostgreSQL (pgvector).
+    </p>
+  </description>
+  <url type="homepage">https://github.com/Kaal581993/Agentic-Profile-Matching-using-Micronaut</url>
+  <launchable type="desktop-id">io.github.kaal581993.TalentMatchAI.desktop</launchable>
+  <releases>
+    <release version="1.2.0" date="2026-12-23" />
+  </releases>
+</component>

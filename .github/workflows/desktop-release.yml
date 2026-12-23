@@ -2,7 +2,7 @@ name: Cross-Platform Builds & Releases (Micronaut, Frontend, Qt6/QML)
 
 on:
   push:
-    branches: [ main, "feat/frontend*" ]
+    branches: [ main, "feat/**" ]
     tags: [ "v*" ]
   pull_request:
     branches: [ main ]
@@ -170,4 +170,9 @@ jobs:
           files: |
             artifacts/*
             packaging/aur/PKGBUILD
+            packaging/aur/.SRCINFO
+            packaging/pacman/PKGBUILD
             packaging/winget/*.yaml
+            packaging/snap/snapcraft.yaml
+            packaging/flatpak/*
+            packaging/freebsd/*

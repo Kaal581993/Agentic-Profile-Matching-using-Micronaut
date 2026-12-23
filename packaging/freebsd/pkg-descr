@@ -1,0 +1,5 @@
+TalentMatch AI Desktop is a native Qt 6 / QML client for the Candidate
+Matching & Screening Agent powered by Java 21, Micronaut 5.2.4, LangChain4j,
+LangGraph4j, Apache Lucene BM25, and PostgreSQL (pgvector).
+
+WWW: https://github.com/Kaal581993/Agentic-Profile-Matching-using-Micronaut

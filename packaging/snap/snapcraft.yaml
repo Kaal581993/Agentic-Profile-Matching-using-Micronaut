@@ -1,0 +1,41 @@
+name: talentmatch-desktop
+base: core24
+version: '1.2.0'
+summary: Qt 6 / QML Desktop Client for TalentMatch AI (Micronaut + LangChain4j)
+description: |
+  Native cross-platform Qt 6 Quick / QML desktop client for the TalentMatch AI
+  Candidate Matching & Screening Agent (Micronaut 5.2.4 + LangChain4j + LangGraph4j).
+  Supports resume upload, 3-round hybrid RAG screening, pairwise compare,
+  and persistent execution trace auditing.
+grade: stable
+confinement: strict
+license: MIT
+
+platforms:
+  amd64:
+
+apps:
+  talentmatch-desktop:
+    command: usr/bin/talentmatch-desktop
+    extensions: [kde-neon-6]
+    plugs:
+      - network
+      - home
+      - desktop
+      - desktop-legacy
+      - wayland
+      - x11
+
+parts:
+  talentmatch-desktop:
+    plugin: cmake
+    source: .
+    source-subdir: desktop-qml
+    cmake-parameters:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_INSTALL_PREFIX=/usr
+    override-build: |
+      cmake -S "$CRAFT_PART_SRC/desktop-qml" -B "$CRAFT_PART_BUILD" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+      cmake --build "$CRAFT_PART_BUILD" --config Release -j"$(nproc)"
+      install -Dm755 "$CRAFT_PART_BUILD/talentmatch-desktop" "$CRAFT_PART_INSTALL/usr/bin/talentmatch-desktop"
+      install -Dm644 "$CRAFT_PART_SRC/desktop-qml/assets/talentmatch-desktop.desktop" "$CRAFT_PART_INSTALL/usr/share/applications/talentmatch-desktop.desktop"
