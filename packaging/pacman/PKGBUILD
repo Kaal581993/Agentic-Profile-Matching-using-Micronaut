@@ -1,7 +1,7 @@
 # Maintainer: Viral Prajapati <viral.prajapati@example.com>
 # Pacman release PKGBUILD for Arch / Garuda Linux (builds from tagged release source)
 pkgname=talentmatch-micronaut-desktop
-pkgver=1.2.0
+pkgver=1.3.0
 pkgrel=1
 pkgdesc="Cross-platform Qt 6 / QML desktop client for TalentMatch AI (Micronaut + LangChain4j)"
 arch=('x86_64')

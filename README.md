@@ -101,11 +101,11 @@ All validation, security (`403`), missing resource (`404`), payload size (`413`)
 | :--- | :--- | :--- |
 | **Golden Eval Suite** | 26-scenario CI eval gate (`./mvnw clean test -B`) | **26 / 26 PASS** (`overallPassRate=1.0`, `avgRecallAt10=1.0`, `groundingPassRate=1.0`, `decisionAccuracy=1.0`, `securityBlockRate=1.0`) |
 | **Backend Retrieval** | 120-resume Round 1 Lucene BM25 shortlist (`RET-05`) | **Top 10 in `< 500 ms`** |
-| **Backend Test Suite** | Unit + `@MicronautTest` HTTP + Eval suite | **25 / 25 tests PASS** (`0` failures, `0` errors, `0` skipped) |
+| **Backend Test Suite** | Unit + Service Layer + `@MicronautTest` HTTP + Eval suite | **65 / 65 tests PASS** (`0` failures, `0` errors, `0` skipped) |
 | **React Production Build** | `npm run build` (`tsc -b && vite build`) | **857 ms** (`356.67 KB` raw / `110.98 KB` gzip) |
 | **Frontend Micro-Bench** | 120-candidate filter+sort / 50k intent classification | **0.0367 ms/op** / **0.137 µs/op** |
 | **Qt 6 Desktop Binary** | Compiled native Linux executable (`CMake` + `Qt 6`) | **203 KB** (`desktop-qml/build/talentmatch-desktop`) |
-| **Debian `.deb` Package** | `packaging/debian/build-deb.sh` (`dpkg-deb`) | **48.6 KB** (`talentmatch-desktop_1.2.0_amd64.deb`) |
+| **Debian `.deb` Package** | `packaging/debian/build-deb.sh` (`dpkg-deb`) | **48.6 KB** (`talentmatch-desktop_1.3.0_amd64.deb`) |
 
 ---
 
@@ -125,8 +125,8 @@ Prebuilt desktop artifacts (Linux binary + `.deb`, Windows `.exe` + `windeployqt
 | :--- | :--- | :--- |
 | **Arch / Garuda (AUR)** | [`packaging/aur/PKGBUILD`](packaging/aur/PKGBUILD), [`packaging/aur/.SRCINFO`](packaging/aur/.SRCINFO) | Verified `.SRCINFO` via `makepkg --printsrcinfo`; push `PKGBUILD` + `.SRCINFO` to `ssh://aur@aur.archlinux.org/talentmatch-micronaut-desktop-git.git` using your AUR SSH key. |
 | **Arch / Garuda (Pacman)** | [`packaging/pacman/PKGBUILD`](packaging/pacman/PKGBUILD) | Build & install locally from tagged release tarball with `cd packaging/pacman && makepkg -si`. |
-| **Debian / Ubuntu (`.deb`)** | [`packaging/debian/build-deb.sh`](packaging/debian/build-deb.sh) | Verified locally via `dpkg-deb`; install with `sudo apt install ./talentmatch-desktop_1.2.0_amd64.deb`. |
-| **Microsoft WinGet** | [`packaging/winget/`](packaging/winget/) (`Kaal581993.TalentMatchAIMicronaut`) | After tagging `v1.2.0` release, update `InstallerSha256` from `SHA256SUMS.txt` and submit PR to `microsoft/winget-pkgs` via `wingetcreate submit`. |
+| **Debian / Ubuntu (`.deb`)** | [`packaging/debian/build-deb.sh`](packaging/debian/build-deb.sh) | Verified locally via `dpkg-deb`; install with `sudo apt install ./talentmatch-desktop_1.3.0_amd64.deb`. |
+| **Microsoft WinGet** | [`packaging/winget/`](packaging/winget/) (`Kaal581993.TalentMatchAIMicronaut`) | After tagging `v1.3.0` release, update `InstallerSha256` from `SHA256SUMS.txt` and submit PR to `microsoft/winget-pkgs` via `wingetcreate submit`. |
 | **FreeBSD Ports** | [`packaging/freebsd/`](packaging/freebsd/) (`Makefile`, `pkg-descr`, `pkg-plist`) | Ready for `deskutils/talentmatch-desktop`; generate `distinfo` via `make makesum` on FreeBSD and submit to FreeBSD Bugzilla / Ports. |
 | **Snap** | [`packaging/snap/snapcraft.yaml`](packaging/snap/snapcraft.yaml) | Build with `snapcraft pack` and upload to Snap Store (`snapcraft upload`). |
 | **Flatpak** | [`packaging/flatpak/io.github.kaal581993.TalentMatchAI.yml`](packaging/flatpak/io.github.kaal581993.TalentMatchAI.yml) | Build locally with `flatpak-builder build-dir packaging/flatpak/io.github.kaal581993.TalentMatchAI.yml` or submit to Flathub. |
