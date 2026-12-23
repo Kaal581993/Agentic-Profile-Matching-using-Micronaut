@@ -1,6 +1,6 @@
 name: talentmatch-desktop
 base: core24
-version: '1.2.0'
+version: '1.3.0'
 summary: Qt 6 / QML Desktop Client for TalentMatch AI (Micronaut + LangChain4j)
 description: |
   Native cross-platform Qt 6 Quick / QML desktop client for the TalentMatch AI

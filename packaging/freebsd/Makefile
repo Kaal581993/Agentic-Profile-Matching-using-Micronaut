@@ -1,6 +1,6 @@
 PORTNAME=	talentmatch-desktop
 DISTVERSIONPREFIX=	v
-DISTVERSION=	1.2.0
+DISTVERSION=	1.3.0
 CATEGORIES=	deskutils
 
 MAINTAINER=	viral.prajapati@example.com
