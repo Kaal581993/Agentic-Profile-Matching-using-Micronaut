@@ -20,7 +20,7 @@ jpa:
 
 langchain4j:
   open-ai:
-    api-key: demo-key
+    api-key: ""
 
 app:
   agent:

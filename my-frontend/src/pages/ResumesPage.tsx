@@ -9,7 +9,6 @@ const ResumesPage = () => {
     resumes,
     report,
     lastIngestion,
-    liveBackend,
     busy,
     uploadResumeFiles,
     addTextResume,
@@ -58,10 +57,14 @@ const ResumesPage = () => {
       return
     }
     setUploadError('')
-    await uploadResumeFiles(selectedFiles)
-    setSelectedFiles([])
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
+    try {
+      await uploadResumeFiles(selectedFiles)
+      setSelectedFiles([])
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Upload failed')
     }
   }
 
@@ -76,9 +79,13 @@ const ResumesPage = () => {
       return
     }
     setTextError('')
-    await addTextResume(candidateName.trim(), resumeContent.trim())
-    setCandidateName('')
-    setResumeContent('')
+    try {
+      await addTextResume(candidateName.trim(), resumeContent.trim())
+      setCandidateName('')
+      setResumeContent('')
+    } catch (err) {
+      setTextError(err instanceof Error ? err.message : 'Text ingestion failed')
+    }
   }
 
   const removeFile = (index: number) => {
@@ -121,7 +128,6 @@ const ResumesPage = () => {
               {'\n'}Rejected/Failed files: {lastIngestion.failedFiles.join(', ')}
             </>
           )}
-          {!liveBackend && '\n(Demo Mode — changes update local session state; start Micronaut on :8080 for persistent disk + pgvector indexing.)'}
         </div>
       )}
 
@@ -210,7 +216,7 @@ const ResumesPage = () => {
                 id={nameInputId}
                 name="name"
                 type="text"
-                placeholder="e.g. Priya Sharma"
+                placeholder="Enter candidate or file name"
                 value={candidateName}
                 onChange={(e) => {
                   setCandidateName(e.target.value)
@@ -226,7 +232,7 @@ const ResumesPage = () => {
                 id={contentInputId}
                 name="content"
                 rows={7}
-                placeholder="Paste experience, skills, projects, and total years (e.g. 5 years React, TypeScript, GraphQL, AWS)..."
+                placeholder="Paste resume experience, skills, projects, and total years of experience..."
                 value={resumeContent}
                 onChange={(e) => {
                   setResumeContent(e.target.value)

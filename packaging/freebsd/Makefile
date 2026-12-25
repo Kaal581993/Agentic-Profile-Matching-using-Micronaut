@@ -3,7 +3,7 @@ DISTVERSIONPREFIX=	v
 DISTVERSION=	1.3.0
 CATEGORIES=	deskutils
 
-MAINTAINER=	viral.prajapati@example.com
+MAINTAINER=	viral.prajapati.nmims@gmail.com
 COMMENT=	Qt 6 / QML desktop client for TalentMatch AI (Micronaut + LangChain4j)
 WWW=		https://github.com/Kaal581993/Agentic-Profile-Matching-using-Micronaut
 

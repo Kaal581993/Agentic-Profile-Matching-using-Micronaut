@@ -135,25 +135,25 @@ Prebuilt desktop artifacts (Linux binary + `.deb`, Windows `.exe` + `windeployqt
 
 ## Local Development Quickstart
 
-Never commit real database credentials or API keys. Configure via environment variables:
+Never commit real database credentials, API keys, or auth tokens. Copy/generate your gitignored local runtime config from system tooling (`agy`, `OLLAMA_HOST`, `JAVA_HOME`, Docker `pgvector`) and start the full stack with one script:
 
 ```bash
-export DB_URL="jdbc:postgresql://localhost:5432/resume_matcher"
-export DB_USER="postgres"
-export DB_PASSWORD="<your-db-password>"
-export OPENAI_API_KEY="<your-openai-api-key>"
+# 1. Detect local system tooling (agy, JAVA_HOME, OLLAMA_HOST, pgvector) and write gitignored .env.local (mode 600)
+./scripts/configure-env.sh
 
-# 1. Start PostgreSQL + pgvector container
-docker compose up -d
+# 2. Optional preflight check (does not launch services)
+./run-all-services.sh --check
 
-# 2. Run Micronaut unit, integration & 26-scenario Golden Eval tests
+# 3. Start PostgreSQL (pgvector), Micronaut API (:8080), and React frontend (:5173)
+#    Pass --desktop to also launch desktop-qml/build/talentmatch-desktop
+./run-all-services.sh
+```
+
+See [`.env.example`](.env.example) for supported environment variable placeholders (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `OPENAI_API_KEY`, `AGY_BIN`, `OLLAMA_HOST`, `PORT`, `FRONTEND_PORT`). Both the React web app and the Qt 6 desktop client talk directly to the live Micronaut REST API with no dummy/demo seed data.
+
+To run the test suite standalone:
+
+```bash
 cd resume-matcher
 ./mvnw clean test -B
-
-# 3. Run Micronaut HTTP server (defaults to H2/in-memory or configured Postgres)
-./mvnw mn:run
-
-# 4. Run React 19 frontend (in another terminal)
-cd my-frontend
-npm ci && npm run dev
 ```

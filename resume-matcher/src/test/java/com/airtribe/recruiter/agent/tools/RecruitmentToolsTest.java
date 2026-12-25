@@ -37,7 +37,7 @@ class RecruitmentToolsTest {
 
         RecruiterAiAssistant mockAi = Mockito.mock(RecruiterAiAssistant.class);
         RecruitmentTools tools = new RecruitmentTools(
-                mockAi, repo, new PromptInjectionSanitizer(), new MetaDataExtractor(), "demo-key"
+                mockAi, repo, new PromptInjectionSanitizer(), new MetaDataExtractor(), ""
         );
 
         JobRequirements reqs = tools.extractRequirements("Senior Backend Engineer with 4+ years in Java, PostgreSQL, and Kafka.");

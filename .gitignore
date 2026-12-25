@@ -7,6 +7,10 @@ build/
 out/
 /output/
 /data/
+/logs/
+.env
+.env.local
+.env.*.local
 .gradle/
 .micronaut/
 *.class
