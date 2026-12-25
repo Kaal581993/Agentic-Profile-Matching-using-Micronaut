@@ -1,12 +1,13 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { ArrowLeft, MessageSquareText } from 'lucide-react'
+import { useState } from 'react'
 import Badge from '../components/Badge'
 import { useSession } from '../context/SessionContext'
-import { DEMO_INTERVIEW_QUESTIONS } from '../data/demoData'
 
 const CandidateDetailPage = () => {
   const { candidateId } = useParams({ from: '/candidates/$candidateId' })
-  const { report } = useSession()
+  const { report, questionsByCandidate, generateQuestions, busy } = useSession()
+  const [error, setError] = useState('')
   const candidate = report.evaluations.find((c) => c.candidateId === candidateId)
 
   if (!candidate) {
@@ -26,13 +27,16 @@ const CandidateDetailPage = () => {
   const gaps = candidate.gaps ?? []
   const improvementSuggestions = candidate.improvementSuggestions ?? []
   const citations = candidate.citations ?? []
-  const questions = DEMO_INTERVIEW_QUESTIONS[candidate.candidateId] ?? [
-    `Walk through a production system where you applied ${strengths[0] ?? 'your core stack'}.`,
-    `How would you close the identified gap in ${gaps[0] ?? 'system scalability'}?`,
-    `With ${candidate.yearsOfExperience.toFixed(1)} years of experience, describe a hard debugging incident you owned end-to-end.`,
-    `How do you design automated tests and boundary checks for mission-critical APIs?`,
-    `What architectural trade-offs did you make in your most recent project?`,
-  ]
+  const questions = questionsByCandidate[candidate.candidateId] ?? []
+
+  const handleGenerateQuestions = async () => {
+    setError('')
+    try {
+      await generateQuestions(candidate.candidateId)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to generate questions.')
+    }
+  }
 
   return (
     <>
@@ -58,9 +62,11 @@ const CandidateDetailPage = () => {
           </h2>
           <h3 style={{ fontSize: '0.92rem', margin: '0.5rem 0' }}>Verified Strengths</h3>
           <ul className="list-clean">
-            {strengths.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
+            {strengths.length > 0 ? (
+              strengths.map((s) => <li key={s}>{s}</li>)
+            ) : (
+              <li>None recorded.</li>
+            )}
           </ul>
 
           <h3 style={{ fontSize: '0.92rem', margin: '1rem 0 0.5rem' }}>Identified Gaps</h3>
@@ -75,7 +81,7 @@ const CandidateDetailPage = () => {
           {improvementSuggestions.length > 0 && (
             <>
               <h3 style={{ fontSize: '0.92rem', margin: '1rem 0 0.5rem' }}>
-                Borderline Coaching &amp; Improvement Suggestions
+                Improvement Suggestions
               </h3>
               <ul className="list-clean">
                 {improvementSuggestions.map((tip) => (
@@ -88,37 +94,51 @@ const CandidateDetailPage = () => {
 
         <section className="card" aria-labelledby="citations-heading">
           <h2 id="citations-heading" className="section-title">
-            Evidence Citations (Grounding Verifier)
+            Evidence Citations
           </h2>
           <div className="candidate-list">
-            {citations.map((cit) => (
-              <blockquote
-                key={`${cit.chunkId}-${cit.exactQuote}`}
-                className={`quote-box ${cit.verified ? '' : 'unverified'}`}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', marginBlockEnd: '0.35rem', flexWrap: 'wrap' }}>
-                  <strong>
-                    {cit.sectionName} &middot; <code>{cit.chunkId}</code>
-                  </strong>
-                  <Badge variant={cit.verified ? 'VERIFIED' : 'UNVERIFIED'} />
-                </div>
-                &ldquo;{cit.exactQuote}&rdquo;
-              </blockquote>
-            ))}
+            {citations.length === 0 ? (
+              <p className="hint">No citations recorded for this candidate.</p>
+            ) : (
+              citations.map((cit) => (
+                <blockquote
+                  key={`${cit.chunkId}-${cit.exactQuote}`}
+                  className={`quote-box ${cit.verified ? '' : 'unverified'}`}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', marginBlockEnd: '0.35rem', flexWrap: 'wrap' }}>
+                    <strong>
+                      {cit.sectionName} &middot; <code>{cit.chunkId}</code>
+                    </strong>
+                    <Badge variant={cit.verified ? 'VERIFIED' : 'UNVERIFIED'} />
+                  </div>
+                  &ldquo;{cit.exactQuote}&rdquo;
+                </blockquote>
+              ))
+            )}
           </div>
         </section>
       </div>
 
       <section className="card" aria-labelledby="questions-heading">
-        <h2 id="questions-heading" className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-          <MessageSquareText size={18} aria-hidden="true" />
-          <span>Tailored Screening Interview Questions</span>
-        </h2>
-        <ol className="list-clean">
-          {questions.map((q) => (
-            <li key={q}>{q}</li>
-          ))}
-        </ol>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBlockEnd: '0.75rem' }}>
+          <h2 id="questions-heading" className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', margin: 0 }}>
+            <MessageSquareText size={18} aria-hidden="true" />
+            <span>Screening Interview Questions</span>
+          </h2>
+          <button type="button" className="btn-secondary" disabled={busy || !report.sessionId} onClick={() => void handleGenerateQuestions()}>
+            Generate Questions
+          </button>
+        </div>
+        {error && <p className="hint" role="alert">{error}</p>}
+        {questions.length === 0 ? (
+          <p className="hint">Click &ldquo;Generate Questions&rdquo; to fetch tailored screening questions from the backend.</p>
+        ) : (
+          <ol className="list-clean">
+            {questions.map((q) => (
+              <li key={q}>{q}</li>
+            ))}
+          </ol>
+        )}
       </section>
     </>
   )

@@ -1,7 +1,7 @@
+import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import Badge from '../components/Badge'
 import { useSession } from '../context/SessionContext'
-import { GOLDEN_EVAL_SCENARIOS } from '../data/demoData'
 import type { EventType } from '../types/api'
 
 const EVENT_FILTERS: Array<EventType | 'ALL'> = [
@@ -14,44 +14,55 @@ const EVENT_FILTERS: Array<EventType | 'ALL'> = [
 ]
 
 const TracesPage = () => {
-  const { traces } = useSession()
+  const { traces, report, refreshTraces, busy } = useSession()
   const [filter, setFilter] = useState<EventType | 'ALL'>('ALL')
 
   const visibleTraces = filter === 'ALL' ? traces : traces.filter((t) => t.eventType === filter)
   const totalTokens = traces.reduce((acc, t) => acc + t.promptTokens + t.completionTokens, 0)
+  const securityBlocks = traces.filter((t) => t.eventType === 'SECURITY_BLOCK').length
+  const verifications = traces.filter((t) => t.eventType === 'VERIFICATION').length
 
   return (
     <>
       <section className="page-header">
         <div>
-          <h1>Persistent Execution Traces &amp; Golden Evals</h1>
+          <h1>Persistent Execution Traces</h1>
           <p className="page-subtitle">
-            Immutable PostgreSQL audit logs (<code>GET /api/sessions/&#123;id&#125;/trace</code>) +
-            26-scenario CI eval gate results.
+            Append-only audit logs from <code>GET /api/sessions/&#123;id&#125;/trace</code>
+            {report.sessionId ? ` for session ${report.sessionId}` : ''}.
           </p>
         </div>
+        <button
+          type="button"
+          className="btn-secondary"
+          disabled={busy || !report.sessionId}
+          onClick={() => void refreshTraces(filter === 'ALL' ? undefined : filter)}
+        >
+          <RefreshCw size={15} aria-hidden="true" />
+          <span>Refresh Traces</span>
+        </button>
       </section>
 
-      <section className="kpi-grid" aria-label="Evaluation Summary">
+      <section className="kpi-grid" aria-label="Trace Summary">
         <div className="card">
-          <div className="kpi-label">Golden Evals</div>
-          <div className="kpi-value">26 / 26</div>
-          <div className="kpi-meta">100% pass rate in CI</div>
+          <div className="kpi-label">Trace Rows</div>
+          <div className="kpi-value">{traces.length}</div>
+          <div className="kpi-meta">Persisted in database</div>
         </div>
         <div className="card">
-          <div className="kpi-label">Avg Recall@10</div>
-          <div className="kpi-value">1.00</div>
-          <div className="kpi-meta">BM25 + pgvector RRF</div>
+          <div className="kpi-label">Security Blocks</div>
+          <div className="kpi-value">{securityBlocks}</div>
+          <div className="kpi-meta">SECURITY_BLOCK events</div>
         </div>
         <div className="card">
-          <div className="kpi-label">Grounding &amp; Security</div>
-          <div className="kpi-value">100%</div>
-          <div className="kpi-meta">All quotes &amp; injections checked</div>
+          <div className="kpi-label">Verifications</div>
+          <div className="kpi-value">{verifications}</div>
+          <div className="kpi-meta">VERIFICATION events</div>
         </div>
         <div className="card">
           <div className="kpi-label">Audit Tokens</div>
           <div className="kpi-value">{totalTokens.toLocaleString()}</div>
-          <div className="kpi-meta">{traces.length} persisted trace rows</div>
+          <div className="kpi-meta">Prompt + completion tokens</div>
         </div>
       </section>
 
@@ -76,85 +87,58 @@ const TracesPage = () => {
           </div>
         </div>
 
-        <div tabIndex={0} role="region" aria-labelledby="trace-table-caption" className="table-wrapper">
-          <table className="data-table">
-            <caption id="trace-table-caption">Immutable graph node &amp; guardrail execution traces</caption>
-            <thead>
-              <tr>
-                <th scope="col">Node</th>
-                <th scope="col">Event</th>
-                <th scope="col">Duration</th>
-                <th scope="col">Tokens</th>
-                <th scope="col">Output / Details</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleTraces.map((tr) => (
-                <tr key={tr.traceId}>
-                  <th scope="row">
-                    <code>{tr.nodeName}</code>
-                  </th>
-                  <td data-label="Event">
-                    <Badge
-                      variant={
-                        tr.eventType === 'SECURITY_BLOCK'
-                          ? 'UNVERIFIED'
-                          : tr.eventType === 'VERIFICATION'
-                            ? 'BORDERLINE'
-                            : 'NEUTRAL'
-                      }
-                      label={tr.eventType}
-                    />
-                  </td>
-                  <td data-label="Duration">{tr.durationMs} ms</td>
-                  <td data-label="Tokens">
-                    {tr.promptTokens + tr.completionTokens > 0
-                      ? `${tr.promptTokens} / ${tr.completionTokens}`
-                      : '—'}
-                  </td>
-                  <td data-label="Output / Details">
-                    {tr.outputSummary ?? tr.errorMessage ?? tr.inputSummary ?? '—'}
-                  </td>
+        {visibleTraces.length === 0 ? (
+          <p className="hint">
+            {report.sessionId
+              ? 'No trace rows match this filter.'
+              : 'No active screening session yet. Run a screening query to inspect live audit traces.'}
+          </p>
+        ) : (
+          <div tabIndex={0} role="region" aria-labelledby="trace-table-caption" className="table-wrapper">
+            <table className="data-table">
+              <caption id="trace-table-caption">Immutable graph node &amp; guardrail execution traces</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Node</th>
+                  <th scope="col">Event</th>
+                  <th scope="col">Duration</th>
+                  <th scope="col">Tokens</th>
+                  <th scope="col">Output / Details</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="card" aria-labelledby="eval-heading">
-        <h2 id="eval-heading" className="section-title">
-          26-Scenario Golden Eval Suite (CI Gate)
-        </h2>
-        <div tabIndex={0} role="region" aria-labelledby="eval-table-caption" className="table-wrapper">
-          <table className="data-table">
-            <caption id="eval-table-caption">Automated quality, boundary, grounding, and security evaluations</caption>
-            <thead>
-              <tr>
-                <th scope="col">Scenario</th>
-                <th scope="col">Category</th>
-                <th scope="col">Description</th>
-                <th scope="col">Metric</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {GOLDEN_EVAL_SCENARIOS.map((ev) => (
-                <tr key={ev.id}>
-                  <th scope="row">
-                    <code>{ev.id}</code>
-                  </th>
-                  <td data-label="Category">{ev.category}</td>
-                  <td data-label="Description">{ev.description}</td>
-                  <td data-label="Metric">{ev.metric}</td>
-                  <td data-label="Status">
-                    <Badge variant="PASS" />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {visibleTraces.map((tr) => (
+                  <tr key={tr.traceId}>
+                    <th scope="row">
+                      <code>{tr.nodeName}</code>
+                    </th>
+                    <td data-label="Event">
+                      <Badge
+                        variant={
+                          tr.eventType === 'SECURITY_BLOCK'
+                            ? 'UNVERIFIED'
+                            : tr.eventType === 'VERIFICATION'
+                              ? 'BORDERLINE'
+                              : 'NEUTRAL'
+                        }
+                        label={tr.eventType}
+                      />
+                    </td>
+                    <td data-label="Duration">{tr.durationMs} ms</td>
+                    <td data-label="Tokens">
+                      {tr.promptTokens + tr.completionTokens > 0
+                        ? `${tr.promptTokens} / ${tr.completionTokens}`
+                        : '—'}
+                    </td>
+                    <td data-label="Output / Details">
+                      {tr.outputSummary ?? tr.errorMessage ?? tr.inputSummary ?? '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </>
   )

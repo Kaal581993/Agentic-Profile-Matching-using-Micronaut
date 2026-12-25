@@ -1,11 +1,11 @@
 import ComparisonTable from '../components/ComparisonTable'
 import Badge from '../components/Badge'
 import { useSession } from '../context/SessionContext'
-import { buildDemoComparison, explainPairwiseLocal } from '../data/demoData'
+import { buildComparison, explainPairwise } from '../utils/scoring'
 
 const ComparePage = () => {
   const { report } = useSession()
-  const comparison = buildDemoComparison(report.evaluations)
+  const comparison = buildComparison(report.evaluations)
   const [first, second] = report.evaluations
 
   return (
@@ -14,21 +14,27 @@ const ComparePage = () => {
         <div>
           <h1>Side-by-Side Comparison &amp; Rank Math</h1>
           <p className="page-subtitle">
-            Deterministic pairwise score breakdown computed in Java — zero LLM arithmetic guesswork.
+            Deterministic pairwise score breakdown computed from evaluated candidates.
           </p>
         </div>
       </section>
 
-      <section className="card">
-        <ComparisonTable evaluations={report.evaluations} />
-      </section>
+      {report.evaluations.length === 0 ? (
+        <section className="card">
+          <p className="hint">No evaluated candidates yet. Run a screening session first.</p>
+        </section>
+      ) : (
+        <section className="card">
+          <ComparisonTable evaluations={report.evaluations} />
+        </section>
+      )}
 
       {first && second && (
         <section className="card" aria-labelledby="pairwise-heading">
           <h2 id="pairwise-heading" className="section-title">
             Why did {first.candidateName} rank higher than {second.candidateName}?
           </h2>
-          <div className="delta-banner">{explainPairwiseLocal(first, second)}</div>
+          <div className="delta-banner">{explainPairwise(first, second)}</div>
 
           <div className="kpi-grid">
             {comparison.pairwiseDiffs.map((d) => (

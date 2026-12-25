@@ -12,45 +12,168 @@ ApplicationWindow {
     color: "#0c111b"
 
     property string backendUrl: "http://localhost:8080"
-    property string statusText: "Demo Mode (connect Micronaut on :8080 for live runs)"
-    property string sessionId: "demo-session-2026"
+    property string statusText: "Connecting to " + backendUrl + "..."
+    property string sessionId: ""
+    property string jdSummary: ""
+    property string rankDeltaText: ""
     property string activeTab: "screening"
-    property int corpusCount: 120
+    property int corpusCount: 0
     property var selectedFileUrls: []
-    property var resumeFeed: [
-        { name: "John Patel", info: "4.5 yrs · React, TypeScript, GraphQL, Docker" },
-        { name: "Jane Chen", info: "5.2 yrs · Next.js, GraphQL, AWS, TypeScript" },
-        { name: "Sarah Khan", info: "3.1 yrs · React, CSS, Accessibility" },
-        { name: "Marcus Lee", info: "2.9 yrs · React, HTML, CSS" }
-    ]
-    property var candidates: [
-        { id: "john-patel", name: "John Patel", decision: "HIRE", score: "0.892", mustHave: "100%", exp: "4.5 yrs", quote: "Architected React 18 and strict TypeScript analytics portal serving 180k MAU." },
-        { id: "jane-chen", name: "Jane Chen", decision: "HIRE", score: "0.850", mustHave: "75%", exp: "5.2 yrs", quote: "Built Next.js + GraphQL storefront deployed on AWS ECS reducing LCP to 1.6s." },
-        { id: "sarah-khan", name: "Sarah Khan", decision: "BORDERLINE", score: "0.683", mustHave: "75%", exp: "3.1 yrs", quote: "Developed accessible React design system adopted by 6 product squads." },
-        { id: "marcus-lee", name: "Marcus Lee", decision: "NO_HIRE", score: "0.495", mustHave: "50%", exp: "2.9 yrs", quote: "Built marketing landing pages and interactive React widgets for 2.9 years." }
-    ]
+    property var resumeFeed: []
+    property var candidates: []
+    property var traces: []
+    property bool busy: false
 
     function fileNameFromUrl(urlStr) {
         var idx = urlStr.lastIndexOf("/")
         return idx >= 0 ? decodeURIComponent(urlStr.substring(idx + 1)) : urlStr
     }
 
+    function readErrorMessage(xhr) {
+        try {
+            var body = JSON.parse(xhr.responseText)
+            return body.detail || body.message || body.title || ("HTTP " + xhr.status)
+        } catch (e) {
+            return xhr.status > 0 ? ("HTTP " + xhr.status) : "Backend unreachable"
+        }
+    }
+
+    function refreshResumes() {
+        var xhr = new XMLHttpRequest()
+        xhr.open("GET", backendUrl + "/api/resumes")
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                    var list = JSON.parse(xhr.responseText)
+                    var items = []
+                    for (var i = 0; i < list.length; i++) {
+                        var r = list[i]
+                        var skillText = (r.skills && r.skills.length > 0) ? r.skills.join(", ") : "No normalized skills"
+                        var yrs = (typeof r.totalExperience === "number") ? r.totalExperience.toFixed(1) : "0.0"
+                        items.push({
+                            id: r.id || "",
+                            name: r.name || "Unnamed Candidate",
+                            info: yrs + " yrs · " + skillText
+                        })
+                    }
+                    win.resumeFeed = items
+                    win.corpusCount = items.length
+                    win.statusText = "Connected · " + items.length + " indexed resume(s)"
+                } catch (e) {
+                    win.statusText = "Failed to parse resume list: " + e
+                }
+            } else {
+                win.statusText = "Backend offline (" + readErrorMessage(xhr) + ")"
+            }
+        }
+        xhr.send()
+    }
+
+    function refreshTraces() {
+        if (!win.sessionId || win.sessionId.length === 0) {
+            win.traces = []
+            return
+        }
+        var xhr = new XMLHttpRequest()
+        xhr.open("GET", backendUrl + "/api/sessions/" + encodeURIComponent(win.sessionId) + "/trace")
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                    win.traces = JSON.parse(xhr.responseText)
+                } catch (e) {
+                    win.statusText = "Failed to parse trace records: " + e
+                }
+            } else {
+                win.statusText = "Trace fetch failed: " + readErrorMessage(xhr)
+            }
+        }
+        xhr.send()
+    }
+
+    function applyEvaluations(report) {
+        if (!report) {
+            win.candidates = []
+            win.jdSummary = ""
+            win.rankDeltaText = ""
+            return
+        }
+        win.jdSummary = report.jdSummary || ""
+        win.rankDeltaText = report.rankDeltaExplanation || ""
+        if (typeof report.totalScreened === "number") {
+            win.corpusCount = report.totalScreened
+        }
+        var evals = report.evaluations || []
+        var mapped = []
+        for (var i = 0; i < evals.length; i++) {
+            var e = evals[i]
+            var citations = e.citations || []
+            var quote = citations.length > 0 ? (citations[0].exactQuote || "") : ""
+            var verified = citations.length > 0 ? Boolean(citations[0].verified) : false
+            mapped.push({
+                id: e.candidateId || "",
+                name: e.candidateName || e.candidateId || "Candidate",
+                decision: e.recommendation || "BORDERLINE",
+                score: (typeof e.weightedScore === "number") ? e.weightedScore.toFixed(3) : "0.000",
+                rawScore: (typeof e.weightedScore === "number") ? e.weightedScore : 0,
+                mustHaveRatio: (typeof e.mustHaveMatchRatio === "number") ? e.mustHaveMatchRatio : 0,
+                niceToHaveRatio: (typeof e.niceToHaveMatchRatio === "number") ? e.niceToHaveMatchRatio : 0,
+                rawYears: (typeof e.yearsOfExperience === "number") ? e.yearsOfExperience : 0,
+                mustHave: Math.round(((typeof e.mustHaveMatchRatio === "number") ? e.mustHaveMatchRatio : 0) * 100) + "%",
+                exp: ((typeof e.yearsOfExperience === "number") ? e.yearsOfExperience.toFixed(1) : "0.0") + " yrs",
+                quote: quote,
+                quoteVerified: verified
+            })
+        }
+        win.candidates = mapped
+    }
+
+    function buildComparisonSummary() {
+        if (win.candidates.length < 2) {
+            return "Run a screening session that evaluates at least 2 candidates to inspect pairwise score differences."
+        }
+        var a = win.candidates[0]
+        var b = win.candidates[1]
+        var net = a.rawScore - b.rawScore
+        var mustDiff = 0.60 * (a.mustHaveRatio - b.mustHaveRatio)
+        var niceDiff = 0.25 * (a.niceToHaveRatio - b.niceToHaveRatio)
+        var expDiff = net - mustDiff - niceDiff
+        var fmt = function(v) { return (v >= 0 ? "+" : "") + v.toFixed(3) }
+        return a.name + " (" + a.score + ") vs " + b.name + " (" + b.score + "): Net " + fmt(net)
+            + "\n• Must-have contribution (weight 0.60): " + fmt(mustDiff) + " (" + a.mustHave + " vs " + b.mustHave + ")"
+            + "\n• Nice-to-have contribution (weight 0.25): " + fmt(niceDiff)
+            + "\n• Experience contribution (weight 0.15): " + fmt(expDiff) + " (" + a.exp + " vs " + b.exp + ")"
+    }
+
     function runScreening(jdText) {
-        statusText = "Calling " + backendUrl + "/api/sessions..."
+        if (jdText.trim().length < 20) {
+            win.statusText = "Enter at least 20 characters including role, skills, and experience."
+            return
+        }
+        win.busy = true
+        win.statusText = "Running screening on " + backendUrl + "/api/sessions..."
         var xhr = new XMLHttpRequest()
         xhr.open("POST", backendUrl + "/api/sessions")
         xhr.setRequestHeader("Content-Type", "application/json")
         xhr.onreadystatechange = function() {
             if (xhr.readyState !== XMLHttpRequest.DONE) return
+            win.busy = false
             if (xhr.status >= 200 && xhr.status < 300) {
-                var data = JSON.parse(xhr.responseText)
-                sessionId = data.sessionId || sessionId
-                statusText = "Live Micronaut API connected · session " + sessionId
+                try {
+                    var data = JSON.parse(xhr.responseText)
+                    win.sessionId = data.sessionId || win.sessionId
+                    win.applyEvaluations(data.report)
+                    win.refreshTraces()
+                    win.statusText = "Screening complete · session " + win.sessionId
+                } catch (e) {
+                    win.statusText = "Failed to parse screening response: " + e
+                }
             } else {
-                statusText = "Backend offline — showing deterministic Demo Mode shortlist"
+                win.statusText = "Screening failed: " + readErrorMessage(xhr)
             }
         }
-        xhr.send(JSON.stringify({ jdText: jdText }))
+        xhr.send(JSON.stringify({ jdText: jdText.trim() }))
     }
 
     function uploadSelectedResumes() {
@@ -58,64 +181,59 @@ ApplicationWindow {
             statusText = "Pick at least one .pdf, .docx, .txt, or .md file first."
             return
         }
+        win.busy = true
         statusText = "Uploading " + selectedFileUrls.length + " resume(s)..."
         resumeUploader.uploadFiles(backendUrl, selectedFileUrls)
     }
 
     function submitTextResume(name, content) {
         if (name.trim().length < 2 || content.trim().length < 20) {
-            statusText = "Enter a candidate name and at least 20 characters of resume text."
+            statusText = "Enter a candidate name (2+ chars) and at least 20 characters of resume text."
             return
         }
+        win.busy = true
         statusText = "Sending text resume to " + backendUrl + "/api/resumes/text..."
         var xhr = new XMLHttpRequest()
         xhr.open("POST", backendUrl + "/api/resumes/text")
         xhr.setRequestHeader("Content-Type", "application/json")
         xhr.onreadystatechange = function() {
             if (xhr.readyState !== XMLHttpRequest.DONE) return
+            win.busy = false
             if (xhr.status >= 200 && xhr.status < 300) {
-                var report = JSON.parse(xhr.responseText)
-                corpusCount += (report.ingestedCount || 0)
-                statusText = "Live API: ingested " + report.ingestedCount + ", skipped " + report.skippedDuplicatesCount + ", failed " + report.failedCount
-                var next = resumeFeed.slice(0)
-                next.unshift({ name: name.trim(), info: "Ingested via Live API" })
-                resumeFeed = next
+                try {
+                    var report = JSON.parse(xhr.responseText)
+                    win.statusText = "Ingested " + report.ingestedCount + ", skipped " + report.skippedDuplicatesCount + ", failed " + report.failedCount
+                    pasteNameField.text = ""
+                    pasteContentArea.text = ""
+                    win.refreshResumes()
+                } catch (e) {
+                    win.statusText = "Failed to parse ingestion report: " + e
+                }
             } else {
-                corpusCount += 1
-                var demoNext = resumeFeed.slice(0)
-                demoNext.unshift({ name: name.trim(), info: "Added in Demo Mode (start backend :8080 for pgvector)" })
-                resumeFeed = demoNext
-                statusText = "Demo Mode: added \"" + name.trim() + "\" to local corpus (" + corpusCount + ")"
+                win.statusText = "Text ingestion failed: " + readErrorMessage(xhr)
             }
-            pasteNameField.text = ""
-            pasteContentArea.text = ""
         }
         xhr.send(JSON.stringify({ name: name.trim(), content: content.trim() }))
     }
 
+    Component.onCompleted: win.refreshResumes()
+
     Connections {
         target: resumeUploader
         function onUploadFinished(success, message) {
+            win.busy = false
             if (success) {
-                var report = JSON.parse(message)
-                corpusCount += (report.ingestedCount || 0)
-                statusText = "Live API: ingested " + report.ingestedCount + ", skipped " + report.skippedDuplicatesCount + ", failed " + report.failedCount
-                var next = resumeFeed.slice(0)
-                for (var i = 0; i < selectedFileUrls.length; i++) {
-                    next.unshift({ name: fileNameFromUrl(selectedFileUrls[i]), info: "Uploaded to Micronaut API" })
+                try {
+                    var report = JSON.parse(message)
+                    win.statusText = "Ingested " + report.ingestedCount + ", skipped " + report.skippedDuplicatesCount + ", failed " + report.failedCount
+                    win.refreshResumes()
+                } catch (e) {
+                    win.statusText = "Upload succeeded but failed to parse report: " + e
                 }
-                resumeFeed = next
             } else {
-                var added = selectedFileUrls.length
-                corpusCount += added
-                var demoNext = resumeFeed.slice(0)
-                for (var j = 0; j < selectedFileUrls.length; j++) {
-                    demoNext.unshift({ name: fileNameFromUrl(selectedFileUrls[j]), info: "Queued in Demo Mode (backend offline)" })
-                }
-                resumeFeed = demoNext
-                statusText = "Demo Mode: queued " + added + " file(s) locally (corpus " + corpusCount + ")"
+                win.statusText = "Upload failed: " + message
             }
-            selectedFileUrls = []
+            win.selectedFileUrls = []
         }
     }
 
@@ -130,7 +248,7 @@ ApplicationWindow {
                 urls.push(selectedFiles[i].toString())
             }
             win.selectedFileUrls = urls
-            win.statusText = urls.length + " resume file(s) selected — click Upload & Index."
+            win.statusText = urls.length + " file(s) selected — click Upload & Index."
         }
     }
 
@@ -154,9 +272,12 @@ ApplicationWindow {
                 onClicked: activeTab = "screening"
             }
             Button {
-                text: "Add Resumes (" + win.corpusCount + ")"
+                text: "Resumes (" + win.corpusCount + ")"
                 highlighted: activeTab === "resumes"
-                onClicked: activeTab = "resumes"
+                onClicked: {
+                    activeTab = "resumes"
+                    win.refreshResumes()
+                }
             }
             Button {
                 text: "Compare"
@@ -164,9 +285,12 @@ ApplicationWindow {
                 onClicked: activeTab = "compare"
             }
             Button {
-                text: "Traces & Evals"
+                text: "Traces (" + win.traces.length + ")"
                 highlighted: activeTab === "traces"
-                onClicked: activeTab = "traces"
+                onClicked: {
+                    activeTab = "traces"
+                    win.refreshTraces()
+                }
             }
             Item { Layout.fillWidth: true }
             Text {
@@ -174,6 +298,7 @@ ApplicationWindow {
                 color: "#9fb0cc"
                 font.pixelSize: 12
                 elide: Text.ElideRight
+                Layout.maximumWidth: 380
             }
         }
     }
@@ -192,7 +317,7 @@ ApplicationWindow {
 
             Rectangle {
                 Layout.fillWidth: true
-                height: 128
+                height: 156
                 radius: 10
                 color: "#131b2b"
                 border.color: "#28354d"
@@ -200,27 +325,83 @@ ApplicationWindow {
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 14
-                    spacing: 8
-                    Text { text: "Job Description"; color: "#e8eef9"; font.bold: true; font.pixelSize: 14 }
+                    spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { text: "Job Description"; color: "#e8eef9"; font.bold: true; font.pixelSize: 14 }
+                        Item { Layout.fillWidth: true }
+                        Button {
+                            text: "Browse Resumes..."
+                            enabled: !win.busy
+                            onClicked: resumeFileDialog.open()
+                        }
+                        Button {
+                            text: win.selectedFileUrls.length > 0
+                                  ? "Upload (" + win.selectedFileUrls.length + ")"
+                                  : "Upload & Index"
+                            enabled: !win.busy && win.selectedFileUrls.length > 0
+                            highlighted: win.selectedFileUrls.length > 0
+                            onClicked: win.uploadSelectedResumes()
+                        }
+                    }
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 10
                         TextField {
                             id: jdField
                             Layout.fillWidth: true
-                            text: "Senior React Engineer with 3+ years of React and TypeScript experience. Nice to have: GraphQL, Next.js, AWS."
+                            placeholderText: "Paste role title, required skills, nice-to-have skills, and minimum years of experience..."
                             color: "#e8eef9"
+                            placeholderTextColor: "#6d809f"
                             background: Rectangle { color: "#0c111b"; radius: 6; border.color: "#28354d" }
                         }
                         Button {
-                            text: "Run 3-Round Screening"
+                            text: "Run Screening"
+                            enabled: !win.busy
+                            highlighted: jdField.text.trim().length >= 20
                             onClicked: win.runScreening(jdField.text)
                         }
+                    }
+                    Text {
+                        text: win.jdSummary.length > 0
+                              ? "Session: " + win.sessionId + " · " + win.jdSummary + " · Corpus: " + win.corpusCount
+                              : "Indexed resumes: " + win.corpusCount + " · Backend: " + win.backendUrl
+                        color: "#9fb0cc"
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+
+            Rectangle {
+                visible: win.candidates.length === 0
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 10
+                color: "#131b2b"
+                border.color: "#28354d"
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: 8
+                    Text {
+                        text: "No candidates evaluated yet."
+                        color: "#e8eef9"
+                        font.bold: true
+                        font.pixelSize: 16
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                    Text {
+                        text: "Upload resumes (.pdf, .docx, .txt, .md), enter a job description, and click Run Screening."
+                        color: "#9fb0cc"
+                        font.pixelSize: 13
+                        Layout.alignment: Qt.AlignHCenter
                     }
                 }
             }
 
             ListView {
+                visible: win.candidates.length > 0
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 10
@@ -228,7 +409,7 @@ ApplicationWindow {
                 model: win.candidates
                 delegate: Rectangle {
                     width: ListView.view.width
-                    height: 98
+                    height: 102
                     radius: 10
                     color: "#131b2b"
                     border.color: "#28354d"
@@ -247,7 +428,7 @@ ApplicationWindow {
                             }
                             Item { Layout.fillWidth: true }
                             Rectangle {
-                                width: 100; height: 24; radius: 12
+                                width: 104; height: 24; radius: 12
                                 color: modelData.decision === "HIRE" ? "#103224" : (modelData.decision === "BORDERLINE" ? "#3b2a0d" : "#3c161d")
                                 Text {
                                     anchors.centerIn: parent
@@ -262,15 +443,21 @@ ApplicationWindow {
                             color: "#9fb0cc"; font.pixelSize: 13
                         }
                         Text {
-                            text: "\"" + modelData.quote + "\""
-                            color: "#c8d6ef"; font.pixelSize: 12; font.italic: true; elide: Text.ElideRight; Layout.fillWidth: true
+                            text: modelData.quote.length > 0
+                                  ? ((modelData.quoteVerified ? "[VERIFIED] " : "[UNVERIFIED] ") + "\"" + modelData.quote + "\"")
+                                  : "No citation returned."
+                            color: modelData.quoteVerified ? "#c8d6ef" : "#fda4af"
+                            font.pixelSize: 12
+                            font.italic: true
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
                         }
                     }
                 }
             }
         }
 
-        // Tab 2: Add Resumes (FileDialog + Paste Text)
+        // Tab 2: Resumes (FileDialog + Paste Text)
         ColumnLayout {
             visible: activeTab === "resumes"
             Layout.fillWidth: true
@@ -296,7 +483,7 @@ ApplicationWindow {
                         Text { text: "Upload Resume Files (.pdf, .docx, .txt, .md)"; color: "#e8eef9"; font.bold: true; font.pixelSize: 15 }
                         Text {
                             text: win.selectedFileUrls.length === 0
-                                  ? "No files selected. Files are validated with PathSandboxGuard and SHA-256 deduplicated."
+                                  ? "Select local resume files to upload to " + win.backendUrl + "/api/resumes/upload."
                                   : win.selectedFileUrls.length + " file(s) ready: " + win.selectedFileUrls.map(win.fileNameFromUrl).join(", ")
                             color: "#9fb0cc"
                             font.pixelSize: 12
@@ -308,13 +495,19 @@ ApplicationWindow {
                             spacing: 10
                             Button {
                                 text: "Browse Files..."
+                                enabled: !win.busy
                                 onClicked: resumeFileDialog.open()
                             }
                             Button {
                                 text: "Upload & Index"
                                 highlighted: win.selectedFileUrls.length > 0
-                                enabled: win.selectedFileUrls.length > 0
+                                enabled: !win.busy && win.selectedFileUrls.length > 0
                                 onClicked: win.uploadSelectedResumes()
+                            }
+                            Button {
+                                text: "Refresh"
+                                enabled: !win.busy
+                                onClicked: win.refreshResumes()
                             }
                         }
                     }
@@ -336,7 +529,8 @@ ApplicationWindow {
                         TextField {
                             id: pasteNameField
                             Layout.fillWidth: true
-                            placeholderText: "Candidate or file name (e.g. Priya Sharma)"
+                            placeholderText: "Enter candidate or file name"
+                            placeholderTextColor: "#6d809f"
                             color: "#e8eef9"
                             background: Rectangle { color: "#0c111b"; radius: 6; border.color: "#28354d" }
                         }
@@ -346,6 +540,7 @@ ApplicationWindow {
                             TextArea {
                                 id: pasteContentArea
                                 placeholderText: "Paste skills, experience, and projects..."
+                                placeholderTextColor: "#6d809f"
                                 color: "#e8eef9"
                                 wrapMode: TextArea.Wrap
                                 background: Rectangle { color: "#0c111b"; radius: 6; border.color: "#28354d" }
@@ -353,6 +548,7 @@ ApplicationWindow {
                         }
                         Button {
                             text: "Add Text Resume"
+                            enabled: !win.busy
                             onClicked: win.submitTextResume(pasteNameField.text, pasteContentArea.text)
                         }
                     }
@@ -377,7 +573,14 @@ ApplicationWindow {
                         font.bold: true
                         font.pixelSize: 15
                     }
+                    Text {
+                        visible: win.resumeFeed.length === 0
+                        text: "No resumes indexed yet. Upload files or paste resume text above."
+                        color: "#9fb0cc"
+                        font.pixelSize: 13
+                    }
                     ListView {
+                        visible: win.resumeFeed.length > 0
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
@@ -395,7 +598,7 @@ ApplicationWindow {
                                 anchors.rightMargin: 12
                                 Text { text: modelData.name; color: "#e8eef9"; font.bold: true; font.pixelSize: 13 }
                                 Item { Layout.fillWidth: true }
-                                Text { text: modelData.info; color: "#9fb0cc"; font.pixelSize: 12 }
+                                Text { text: modelData.info; color: "#9fb0cc"; font.pixelSize: 12; elide: Text.ElideRight }
                             }
                         }
                     }
@@ -416,13 +619,26 @@ ApplicationWindow {
                 anchors.fill: parent
                 anchors.margins: 20
                 spacing: 12
-                Text { text: "Why did John Patel rank higher than Jane Chen?"; color: "#e8eef9"; font.pixelSize: 18; font.bold: true }
-                Text { text: "John Patel (0.892) vs Jane Chen (0.850): Net +0.042\n- Must-have contribution: +0.150 (100% vs 75%, weight 0.60)\n- Nice-to-have contribution: -0.083 (67% vs 100%, weight 0.25)\n- Experience contribution: 0.000 (both exceed 3.0 yrs cutoff)"; color: "#c8d6ef"; font.pixelSize: 14 }
+                Text {
+                    text: win.candidates.length >= 2
+                          ? ("Why did " + win.candidates[0].name + " rank higher than " + win.candidates[1].name + "?")
+                          : "Pairwise Candidate Comparison"
+                    color: "#e8eef9"
+                    font.pixelSize: 18
+                    font.bold: true
+                }
+                Text {
+                    text: win.buildComparisonSummary()
+                    color: "#c8d6ef"
+                    font.pixelSize: 14
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
                 Item { Layout.fillHeight: true }
             }
         }
 
-        // Tab 4: Traces & Golden Evals
+        // Tab 4: Persistent Execution Traces
         Rectangle {
             visible: activeTab === "traces"
             Layout.fillWidth: true
@@ -435,9 +651,78 @@ ApplicationWindow {
                 anchors.fill: parent
                 anchors.margins: 20
                 spacing: 12
-                Text { text: "Persistent Execution Traces & 26-Scenario Golden Eval Suite"; color: "#e8eef9"; font.pixelSize: 18; font.bold: true }
-                Text { text: "• Overall Pass Rate: 26 / 26 (100%)\n• Avg Recall@10: 1.00 (120-resume Round 1 benchmark < 500ms)\n• Grounding Verification: 100%\n• Decision Accuracy: 100%\n• Security Block Rate: 100%\n\nAudit Endpoint: GET /api/sessions/{sessionId}/trace"; color: "#6ee7b7"; font.pixelSize: 14 }
-                Item { Layout.fillHeight: true }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text {
+                        text: win.sessionId.length > 0
+                              ? "Execution Traces · session " + win.sessionId
+                              : "Execution Traces"
+                        color: "#e8eef9"
+                        font.pixelSize: 18
+                        font.bold: true
+                    }
+                    Item { Layout.fillWidth: true }
+                    Button {
+                        text: "Refresh Traces"
+                        enabled: win.sessionId.length > 0
+                        onClicked: win.refreshTraces()
+                    }
+                }
+                Text {
+                    visible: win.traces.length === 0
+                    text: win.sessionId.length === 0
+                          ? "No active screening session yet. Run screening to load persisted audit traces."
+                          : "No trace events recorded for this session."
+                    color: "#9fb0cc"
+                    font.pixelSize: 13
+                }
+                ListView {
+                    visible: win.traces.length > 0
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    spacing: 6
+                    model: win.traces
+                    delegate: Rectangle {
+                        width: ListView.view.width
+                        height: 52
+                        radius: 6
+                        color: "#0c111b"
+                        border.color: "#28354d"
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 10
+                            Text {
+                                text: modelData.eventType || ""
+                                color: modelData.eventType === "SECURITY_BLOCK" ? "#fda4af" : "#6ee7b7"
+                                font.bold: true
+                                font.pixelSize: 12
+                                Layout.preferredWidth: 130
+                            }
+                            Text {
+                                text: modelData.nodeName || ""
+                                color: "#e8eef9"
+                                font.pixelSize: 12
+                                Layout.preferredWidth: 170
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: modelData.outputSummary || modelData.errorMessage || modelData.inputSummary || ""
+                                color: "#9fb0cc"
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: (modelData.durationMs || 0) + " ms"
+                                color: "#9fb0cc"
+                                font.pixelSize: 12
+                            }
+                        }
+                    }
+                }
             }
         }
     }

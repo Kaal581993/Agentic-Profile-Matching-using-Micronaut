@@ -74,9 +74,7 @@ public class DeepAnalysisStage
         this.candidateRepository = candidateRepository;
         this.metaDataExtractor = metaDataExtractor;
         this.eventPublisher = eventPublisher;
-        this.liveOpenAiEnabled = apiKey != null
-                && !apiKey.isBlank()
-                && !"demo-key".equalsIgnoreCase(apiKey.trim());
+        this.liveOpenAiEnabled = apiKey != null && !apiKey.isBlank();
     }
 
     @Override

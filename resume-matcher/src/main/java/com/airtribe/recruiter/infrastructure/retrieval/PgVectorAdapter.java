@@ -39,9 +39,7 @@ public class PgVectorAdapter implements ResumeVectorPort {
     ) {
         this.embeddingStore = embeddingStore;
         this.embeddingModel = embeddingModel;
-        this.liveOpenAiEnabled = apiKey != null
-                && !apiKey.isBlank()
-                && !"demo-key".equalsIgnoreCase(apiKey.trim());
+        this.liveOpenAiEnabled = apiKey != null && !apiKey.isBlank();
     }
 
     @Override
@@ -124,7 +122,7 @@ public class PgVectorAdapter implements ResumeVectorPort {
     }
 
     /**
-     * Deterministic L2-normalized bag-of-trigrams embedding for offline tests/demo without API keys.
+     * Deterministic L2-normalized bag-of-trigrams embedding for offline tests or environments without API keys.
      */
     private Embedding deterministicEmbedding(String text) {
         float[] vec = new float[FALLBACK_DIMENSION];

@@ -66,7 +66,7 @@ class ScreeningStagesTest {
         initialStage = new InitialScreenStage(hybridSearchService, extractor);
         offlineDeepStage = new DeepAnalysisStage(
                 aiAssistant, new PromptInjectionSanitizer(), new GroundingVerifierService(),
-                evaluationRepository, candidateRepository, extractor, eventPublisher, "demo-key"
+                evaluationRepository, candidateRepository, extractor, eventPublisher, ""
         );
         liveDeepStage = new DeepAnalysisStage(
                 aiAssistant, new PromptInjectionSanitizer(), new GroundingVerifierService(),

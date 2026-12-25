@@ -29,7 +29,7 @@ jpa:
 
 langchain4j:
   open-ai:
-    api-key: ${OPENAI_API_KEY:demo-key}
+    api-key: ${OPENAI_API_KEY:}
     chat-model:
       model-name: ${OPENAI_CHAT_MODEL:gpt-4o-mini}
       temperature: 0.0

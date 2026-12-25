@@ -62,9 +62,7 @@ public class RecruitmentTools {
         this.evaluationRepository = evaluationRepository;
         this.sanitizer = sanitizer;
         this.metaDataExtractor = metaDataExtractor;
-        this.liveOpenAiEnabled = apiKey != null
-                && !apiKey.isBlank()
-                && !"demo-key".equalsIgnoreCase(apiKey.trim());
+        this.liveOpenAiEnabled = apiKey != null && !apiKey.isBlank();
     }
 
     @Tool("Extract structured job requirements (must-have skills, nice-to-have skills, "

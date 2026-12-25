@@ -26,7 +26,7 @@ Section: utils
 Priority: optional
 Architecture: ${ARCH}
 Depends: libc6, libstdc++6, libqt6core6 | libqt6core6t64, libqt6gui6 | libqt6gui6t64, libqt6qml6, libqt6quick6, libqt6network6
-Maintainer: Viral Prajapati <viral.prajapati@example.com>
+Maintainer: Viral Prajapati <viral.prajapati.nmims@gmail.com>
 Homepage: https://github.com/Kaal581993/Agentic-Profile-Matching-using-Micronaut
 Description: TalentMatch AI (Micronaut + LangChain4j) Qt 6 / QML desktop client
  Cross-platform native Qt 6 Quick / QML desktop client for the TalentMatch AI

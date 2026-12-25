@@ -1,4 +1,4 @@
-# Maintainer: Viral Prajapati <viral.prajapati@example.com>
+# Maintainer: Viral Prajapati <viral.prajapati.nmims@gmail.com>
 # Pacman release PKGBUILD for Arch / Garuda Linux (builds from tagged release source)
 pkgname=talentmatch-micronaut-desktop
 pkgver=1.3.0
