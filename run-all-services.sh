@@ -201,6 +201,10 @@ fi
 echo "Starting Micronaut backend on :${PORT} (log: logs/backend.log)..."
 (
   cd "${ROOT_DIR}/resume-matcher"
+  if [[ ! -d "target/classes/META-INF/micronaut/io.micronaut.core.beans.BeanIntrospectionReference" ]]; then
+    echo "Generating Micronaut entity introspection metadata..."
+    ./mvnw clean compile -DskipTests -B
+  fi
   exec ./mvnw mn:run -Dmicronaut.server.port="${PORT}"
 ) >"${LOG_DIR}/backend.log" 2>&1 &
 BACKEND_PID=$!

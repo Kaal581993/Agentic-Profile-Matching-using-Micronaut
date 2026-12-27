@@ -8,16 +8,16 @@ const Navbar = () => {
 
   return (
     <header className="site-header">
-      <div className="site-header-inner">
+      <div className="header-inner">
         <Link to="/" className="brand">
-          <span className="brand-badge" aria-hidden="true">
+          <span className="brand-mark" aria-hidden="true">
             <Sparkles size={18} />
           </span>
           <span>TalentMatch AI</span>
         </Link>
 
-        <nav aria-label="Primary navigation">
-          <ul className="nav-list">
+        <nav className="primary-nav" aria-label="Primary">
+          <ul>
             <li>
               <Link to="/" className="nav-link" activeProps={{ 'aria-current': 'page' }} activeOptions={{ exact: true }}>
                 <SearchCheck size={16} aria-hidden="true" />

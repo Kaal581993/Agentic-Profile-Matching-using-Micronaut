@@ -16,13 +16,16 @@ import io.micronaut.http.MediaType;
 import io.micronaut.http.annotation.Body;
 import io.micronaut.http.annotation.Controller;
 import io.micronaut.http.annotation.Get;
-import io.micronaut.http.annotation.Part;
 import io.micronaut.http.annotation.Post;
 import io.micronaut.http.multipart.CompletedFileUpload;
+import io.micronaut.http.server.multipart.MultipartBody;
 import io.micronaut.validation.Validated;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -68,7 +71,16 @@ public class ResumeController {
     }
 
     @Post(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA)
-    public IngestionReport uploadResumes(@Part("files") List<CompletedFileUpload> files) {
+    public Mono<IngestionReport> uploadResumes(@Body MultipartBody body) {
+        return Flux.from(body)
+                .filter(part -> part instanceof CompletedFileUpload)
+                .cast(CompletedFileUpload.class)
+                .collectList()
+                .publishOn(Schedulers.boundedElastic())
+                .map(this::processUploads);
+    }
+
+    private IngestionReport processUploads(List<CompletedFileUpload> files) {
         if (files == null || files.isEmpty()) {
             throw new InvalidRequestException("At least one resume file is required.");
         }
