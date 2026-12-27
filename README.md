@@ -57,9 +57,14 @@ stateDiagram-v2
 
 ## Live Workflow Demo Video & Feature Screenshots
 
-- **Full Live Workflow Recording:** [`docs/workflow-demo.mp4`](docs/workflow-demo.mp4) *(30 fps H.264 MP4, `1440x900`, `35.53 s`, `1.05 MB` — live Xvfb + Chromium + `ffmpeg x11grab` recording against the running Micronaut backend on `:8080` and React frontend on `:5174`: Flow 1 Screening Workspace → Light/Dark Theme Toggle → `/resumes` Live Text Ingestion → Flow 4 Iterative Refinement → Flow 2 & 3 Side-by-Side Comparison → Flow 5 Candidate Deep Dive & Citations → Persistent Audit Traces & Golden Evals)*
+Recorded live in **one continuous 30 fps screen capture** (`Xvfb :99` + Chromium + `ffmpeg x11grab -draw_mouse 1`) against the running **Micronaut 5.2.4 + PostgreSQL 17 (`pgvector`)** backend (`:8080`) and **React 19** frontend (`:5173`) — **not** a slideshow compilation of screenshots.
 
-| Screening Workspace (Dark) | Screening Workspace (Light) |
+![Live Continuous Workflow Recording](docs/workflow-demo.gif)
+
+- **Full HD MP4 Recording:** [`docs/workflow-demo.mp4`](docs/workflow-demo.mp4) *(H.264 MP4, `1440x900`, `30 fps`, `53.07 s`, `3.1 MB` — inline multi-file resume upload on `/` → `/resumes` live text ingestion → character-by-character JD typing & 3-round screening → Dark/Light theme toggle → iterative requirement refinement & Rank Delta → side-by-side Compare math → persistent PostgreSQL `execution_traces`)*
+- **Animated Inline Preview:** [`docs/workflow-demo.gif`](docs/workflow-demo.gif) *(`800x500`, `6 fps`, `6.8 MB`)*
+
+| Screening Workspace (Dark, Live API) | Screening Workspace (Light + Inline Uploader) |
 | :---: | :---: |
 | ![Screening Workspace Dark](docs/screenshots/01-screening-workspace-dark.png) | ![Screening Workspace Light](docs/screenshots/02-screening-workspace-light.png) |
 
@@ -67,13 +72,9 @@ stateDiagram-v2
 | :---: | :---: |
 | ![Resume Corpus Manager](docs/screenshots/03-resumes-upload.png) | ![Refinement Rank Delta](docs/screenshots/04-refinement-rank-delta.png) |
 
-| Side-by-Side Compare & Pairwise Math | Candidate Detail & Grounding Citations |
+| Side-by-Side Compare & Pairwise Math | Persistent Audit Traces (PostgreSQL) |
 | :---: | :---: |
-| ![Compare Side by Side](docs/screenshots/05-compare-side-by-side.png) | ![Candidate Detail](docs/screenshots/06-candidate-detail.png) |
-
-| Persistent Audit Traces & 26 Golden Evals | |
-| :---: | :---: |
-| ![Audit Traces and Evals](docs/screenshots/07-audit-traces-evals.png) | |
+| ![Compare Side by Side](docs/screenshots/05-compare-side-by-side.png) | ![Audit Traces](docs/screenshots/07-audit-traces-evals.png) |
 
 ---
 
@@ -145,9 +146,12 @@ Never commit real database credentials, API keys, or auth tokens. Copy/generate 
 ./run-all-services.sh --check
 
 # 3. Start PostgreSQL (pgvector), Micronaut API (:8080), and React frontend (:5173)
+#    Works from EITHER the repo root (.) OR resume-matcher/
 #    Pass --desktop to also launch desktop-qml/build/talentmatch-desktop
 ./run-all-services.sh
 ```
+
+> **Tip:** `run-all-services.sh` exists at both the repository root (`./run-all-services.sh`) and inside `resume-matcher/` (`cd resume-matcher && ./run-all-services.sh`), which delegates to the root launcher. If an IDE (such as Eclipse JDT) overwrites `target/classes` without Micronaut entity introspections, the script automatically runs `./mvnw clean compile -DskipTests -B` before launching `mn:run`.
 
 See [`.env.example`](.env.example) for supported environment variable placeholders (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `OPENAI_API_KEY`, `AGY_BIN`, `OLLAMA_HOST`, `PORT`, `FRONTEND_PORT`). Both the React web app and the Qt 6 desktop client talk directly to the live Micronaut REST API with no dummy/demo seed data.
 
